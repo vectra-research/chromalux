@@ -15,3 +15,4 @@ checkpoints/*.pth
 
 # Local-only: report, viva material, notes
 docs/
+notebooks/archive/
