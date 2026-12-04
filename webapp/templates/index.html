@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChromaLux — Neural Low-Light Image Enhancement</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Top Navbar -->
+        <header class="app-header">
+            <div class="header-left">
+                <div class="logo-mark">
+                    <span class="logo-icon">✨</span>
+                </div>
+                <div class="logo-text">
+                    <h1>ChromaLux</h1>
+                    <span class="logo-subtitle">Multi-Scale HVI Deep Network</span>
+                </div>
+            </div>
+
+            <div class="header-center">
+                <div class="model-select-wrapper">
+                    <label for="modelSelect" class="control-label">Active Model</label>
+                    <div class="select-container">
+                        <select id="modelSelect">
+                            {% for m in models %}
+                            <option value="{{ m.filename }}" {% if m.is_recommended %}selected{% endif %}>
+                                {{ m.title }} ({{ m.size_mb }}MB)
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <span class="badge badge-success" id="modelBadge">Direct-RGB</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="header-right">
+                <div class="device-pill" id="devicePill">
+                    <span class="status-dot"></span>
+                    <span class="device-label">{{ device_name }} ACTIVE</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <!-- Left Controls & Upload Panel -->
+            <aside class="control-panel">
+                <div class="panel-section">
+                    <h2 class="section-title">Upload Dark Image</h2>
+
+                    <div class="drop-zone" id="dropZone">
+                        <input type="file" id="fileInput" accept="image/*" class="file-input-hidden">
+                        <div class="drop-zone-content">
+                            <div class="upload-icon-circle">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="17 8 12 3 7 8"></polyline>
+                                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                                </svg>
+                            </div>
+                            <p class="drop-text"><strong>Click to browse</strong> or drag & drop</p>
+                            <span class="drop-hint">PNG, JPG, JPEG up to 20MB</span>
+                        </div>
+                    </div>
+
+                    <!-- Preset Samples -->
+                    <div class="presets-container">
+                        <span class="presets-label">Or try a sample photo:</span>
+                        <div class="sample-chips">
+                            {% for s in samples %}
+                            <button class="sample-chip" data-sample="{{ s }}" id="sample-{{ loop.index }}">
+                                <span class="chip-dot"></span>
+                                {{ s.replace('_', ' ').replace('.jpg', '').replace('.png', '').title() }}
+                            </button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h2 class="section-title">Enhancement Controls</h2>
+
+                    <div class="control-group">
+                        <div class="toggle-row">
+                            <label for="autoGainToggle" class="toggle-label">
+                                <span>Auto-Exposure Calibration</span>
+                                <small class="setting-desc">Adaptive 95th-percentile dynamic range</small>
+                            </label>
+                            <label class="switch">
+                                <input type="checkbox" id="autoGainToggle" checked>
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="slider-header">
+                            <label for="brightnessSlider" class="control-label">Exposure Multiplier</label>
+                            <span class="slider-val" id="brightnessVal">1.0×</span>
+                        </div>
+                        <input type="range" id="brightnessSlider" min="0.7" max="1.5" step="0.05" value="1.0"
+                            class="range-slider">
+                    </div>
+
+                    <button id="enhanceBtn" class="btn btn-primary" disabled>
+                        <span class="btn-text">Enhance Image</span>
+                        <span class="btn-spinner hidden"></span>
+                    </button>
+                </div>
+
+                <!-- Stats Drawer -->
+                <div class="panel-section stats-section hidden" id="statsSection">
+                    <h2 class="section-title">Inference Telemetry</h2>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <span class="stat-label">Latency</span>
+                            <span class="stat-value" id="statLatency">—</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">Resolution</span>
+                            <span class="stat-value" id="statResolution">—</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">Model Mode</span>
+                            <span class="stat-value" id="statMode">—</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">Execution</span>
+                            <span class="stat-value" id="statDevice">—</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Center Visualizer Canvas -->
+            <section class="viewer-panel">
+                <div class="viewer-container" id="viewerContainer">
+                    <!-- Empty State Placeholder -->
+                    <div class="viewer-placeholder" id="viewerPlaceholder">
+                        <div class="placeholder-art">
+                            <div class="halo-circle"></div>
+                            <div class="placeholder-icon">🌓</div>
+                        </div>
+                        <h3>Upload or select a dark image</h3>
+                        <p>ChromaLux decomposes hue, value & intensity to illuminate deep shadows with zero color
+                            distortion.</p>
+                    </div>
+
+                    <!-- Split Comparison Container -->
+                    <div class="split-view-wrapper hidden" id="splitViewWrapper">
+                        <div class="split-image-container" id="splitContainer">
+                            <!-- Enhanced (Background) -->
+                            <img id="enhancedImage" alt="ChromaLux Enhanced" class="image-layer">
+                            <div class="badge-tag tag-enhanced">Enhanced (ChromaLux)</div>
+
+                            <!-- Original (Foreground Clipped) -->
+                            <div class="clipped-layer" id="clippedLayer">
+                                <img id="originalImage" alt="Original Low-Light" class="image-layer">
+                                <div class="badge-tag tag-original">Original (Dark)</div>
+                            </div>
+
+                            <!-- Interactive Split Handle -->
+                            <div class="split-divider" id="splitDivider">
+                                <div class="divider-line"></div>
+                                <div class="slider-handle">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2.5">
+                                        <polyline points="15 18 9 12 15 6"></polyline>
+                                    </svg>
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2.5">
+                                        <polyline points="9 18 15 12 9 6"></polyline>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Viewer Action Toolbar -->
+                        <div class="viewer-toolbar">
+                            <div class="view-modes">
+                                <button class="btn btn-sm btn-secondary active" id="modeSplitBtn">Split Slider</button>
+                                <button class="btn btn-sm btn-secondary" id="modeSideBtn">Side-by-Side</button>
+                            </div>
+                            <div class="action-buttons">
+                                <button class="btn btn-sm btn-secondary" id="resetZoomBtn">Reset View</button>
+                                <button class="btn btn-sm btn-success" id="downloadBtn">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="7 10 12 15 17 10"></polyline>
+                                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                                    </svg>
+                                    <span>Download Enhanced</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,17 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+.pytest_cache/
+
+# Training outputs and CLI results
+runs/
+enhanced/
+
+# Large files: dataset and weights (stable_best_*.pth exceed GitHub's 100 MB limit)
+data/
+checkpoints/*.pth
+
+# Local-only: report, viva material, notes
+docs/

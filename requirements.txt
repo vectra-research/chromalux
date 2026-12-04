@@ -1,0 +1,9 @@
+torch
+torchvision
+flask
+pillow
+numpy
+scikit-image
+pytorch-msssim
+tqdm
+pytest
