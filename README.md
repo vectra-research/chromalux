@@ -26,7 +26,7 @@ webapp/               Flask UI (app.py, templates/, static/)
 tests/                pytest suite
 checkpoints/          trained .pth weights
 data/LOL-v2/          dataset (Real_captured/, Synthetic/)
-notebooks/            original research notebooks (archive/ = superseded copies)
+notebooks/            original research notebooks
 ```
 
 ## Setup
